@@ -51,7 +51,7 @@ After packaging, unzip to a temporary folder and check:
 - `swift test --package-path Packages/DevSpaceCore`: 17 tests passed
 - Debug and Release `xcodebuild` succeeded
 - Real mode scanned a temporary fixture with `--open` and showed protection reasons, Reveal in Finder, and Cleanup disabled
-- Window screenshots: `.build/screenshots/real-fixture-light.png`, `.build/screenshots/real-fixture-dark.png`, `.build/screenshots/demo-light.png`
+- Window screenshots committed in `docs/screenshots/`: `real-fixture-light.png`, `real-fixture-dark.png`, `demo-light.png`, `demo-dark.png`
 - System appearance was left unchanged; light and dark used `--appearance` on the DevSpace process only
 - `scripts/package.sh` wrote `dist/DevSpace-0.1.0-macOS.zip` with SHA-256 `aa08c0eeecd0dc2a2103f8f4c406cc3fcb990127469d1b48044da469eb413403`
 

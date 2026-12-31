@@ -4,6 +4,20 @@ See how much disk space developer tools use, which projects own that data, and w
 
 DevSpace is a native macOS window app. It measures artifacts only in folders you choose, explains why a path is protected, and does not move files to Trash in this candidate.
 
+## Screenshots
+
+Real mode against a temporary fixture, with system Trash disabled:
+
+![Real fixture, light appearance](docs/screenshots/real-fixture-light.png)
+
+![Real fixture, dark appearance](docs/screenshots/real-fixture-dark.png)
+
+Demo mode with fictional data:
+
+![Demo, light appearance](docs/screenshots/demo-light.png)
+
+![Demo, dark appearance](docs/screenshots/demo-dark.png)
+
 ## What it measures
 
 On the first release DevSpace recognizes:
