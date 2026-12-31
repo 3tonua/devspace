@@ -22,7 +22,7 @@ struct DevSpaceApp: App {
             CommandMenu("Scan") {
                 Button("Choose Folder…") { model.chooseFolder() }
                     .keyboardShortcut("o", modifiers: [.command])
-                    .disabled(model.isDemo)
+                    .disabled(model.isDemo || model.openedFixturePath != nil)
                 Button("Rescan") { model.rescan() }
                     .keyboardShortcut("r", modifiers: [.command])
                     .disabled(model.roots.isEmpty && !model.isDemo)
@@ -41,6 +41,9 @@ struct DevSpaceApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
+        if let appearance = LaunchOptions.parse().appearance {
+            NSApp.appearance = NSAppearance(named: appearance)
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
 

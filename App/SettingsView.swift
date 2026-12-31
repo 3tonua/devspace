@@ -48,7 +48,7 @@ struct SettingsView: View {
                 }
             }
             Section("Trash") {
-                Text("Version 0.1.0 can move only confirmed inactive per-project Xcode DerivedData directories to the system Trash after a separate confirmation. SwiftPM, node_modules and informational categories are measured only.")
+                Text("System Trash is disabled in this 0.1.0 candidate because safe move behavior has not been confirmed by a person. DevSpace still measures folders, explains protection reasons and can Reveal in Finder. Demo mode can rehearse fictional cleanup. Tests use a replaceable Trash executor.")
                     .foregroundStyle(.secondary)
             }
         }

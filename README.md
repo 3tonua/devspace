@@ -2,7 +2,7 @@
 
 See how much disk space developer tools use, which projects own that data, and what can be separated from active builds. Safety matters more than potential savings.
 
-DevSpace is a native macOS window app. It measures artifacts only in folders you choose, explains why a path is protected, and never deletes data without an explicit confirmation.
+DevSpace is a native macOS window app. It measures artifacts only in folders you choose, explains why a path is protected, and does not move files to Trash in this candidate.
 
 ## What it measures
 
@@ -18,14 +18,9 @@ It shows allocated disk size separately from logical size. Last modified is not 
 
 ## Cleanup scope
 
-Version 0.1.0 can move only recognized inactive per-project Xcode DerivedData directories to the system Trash, and only after:
+System Trash is **disabled** in the shipping 0.1.0 candidate. Safe move behavior has not been confirmed by a person, so the real app keeps analysis, protection reasons and Reveal in Finder. There is no `rm -rf`, physical-delete fallback, automatic cleanup, Trash emptying or process killing.
 
-1. You select rows yourself. Nothing is preselected.
-2. Review Selection shows the object count and size estimate.
-3. A second confirmation lists the exact paths.
-4. DevSpace rechecks bounds, type, volume, file identity, DerivedData structure and activity.
-
-If anything changed, it refuses and asks you to rescan. There is no `rm -rf`, physical-delete fallback, automatic cleanup, Trash emptying or process killing. Other categories stay analysis only, with Reveal in Finder.
+The Core library still contains a Trash plan with revalidation, and tests exercise it through a replaceable executor. Demo mode can rehearse fictional cleanup without touching real files.
 
 ## Requirements
 
@@ -57,7 +52,7 @@ Local builds use ad hoc signing. That is not a public installable release.
 2. Choose a folder that contains projects or a DerivedData tree. DevSpace does not scan your home folder on its own.
 3. Wait for the background scan, or cancel it.
 4. Read Occupied and Available to move. Inspect a row for the path, detection source and protection reason.
-5. Select only rows marked Available for Review, then Review Selection.
+5. Inspect a protected or unknown row. Reveal in Finder if you need the path. Real-mode Trash stays disabled.
 
 To add the standard Xcode DerivedData folder, enable it in Settings. That location is used only after you turn the option on.
 
@@ -68,6 +63,14 @@ To add the standard Xcode DerivedData folder, enable it in Settings. That locati
 ```
 
 Demo mode uses fictional projects, temporary settings and a visible Demo label. It does not read real folders, use the network, write the system pasteboard or move files to Trash.
+
+To scan a temporary fixture in real mode without opening the folder picker:
+
+```sh
+.build/DerivedData/Build/Products/Debug/DevSpace.app/Contents/MacOS/DevSpace --open /tmp/devspace-fixture
+```
+
+`--open` refuses the home folder and paths inside it. It does not save the fixture path to Settings.
 
 ## Tests
 
@@ -85,9 +88,9 @@ To remove local data, delete the app and its defaults domain `com.3tonua.devspac
 
 ## Limitations
 
-- Trash is limited to inactive Xcode DerivedData with a confirmed internal structure.
+- System Trash is disabled in this candidate. Analysis and Reveal in Finder remain available.
 - If Xcode or a build tool is running, or the shared Mac build lock is held, DerivedData stays protected.
-- System Trash restore should be checked by a person on a throwaway folder. Automated tests use a replaceable executor.
+- Automated tests use a replaceable Trash executor. They do not prove Finder restore behavior.
 - Hard links and nested directories are counted once. Outward symbolic links are not followed.
 - Cloud placeholders are not downloaded.
 

@@ -50,10 +50,6 @@ public actor ScanEngine {
             allowedRoots: allowed
         )
 
-        func report(_ path: String) {
-            progress?(ScanProgress(visitedCount: visited, currentPath: path, foundCount: records.count))
-        }
-
         do {
             for root in allowed {
                 try Task.checkCancellation()
@@ -77,7 +73,7 @@ public actor ScanEngine {
                     seenInodes: &seenInodes,
                     records: &records,
                     visited: &visited,
-                    report: report
+                    progress: progress
                 )
             }
         } catch is CancellationError {
@@ -124,11 +120,11 @@ public actor ScanEngine {
         seenInodes: inout Set<FileIdentity>,
         records: inout [ArtifactRecord],
         visited: inout Int,
-        report: (String) -> Void
+        progress: (@Sendable (ScanProgress) -> Void)?
     ) throws {
         try Task.checkCancellation()
         visited += 1
-        report(url.path)
+        progress?(ScanProgress(visitedCount: visited, currentPath: url.path, foundCount: records.count))
 
         let entry: DirectoryEntry
         do {
@@ -231,7 +227,7 @@ public actor ScanEngine {
                 seenInodes: &seenInodes,
                 records: &records,
                 visited: &visited,
-                report: report
+                progress: progress
             )
         }
     }

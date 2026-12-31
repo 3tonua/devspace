@@ -32,7 +32,7 @@ struct ContentView: View {
                         .accessibilityLabel("Demo mode")
                 }
                 Button("Choose Folder…") { model.chooseFolder() }
-                    .disabled(model.isDemo)
+                    .disabled(model.isDemo || model.openedFixturePath != nil)
                 Button("Rescan") { model.rescan() }
                     .disabled(model.roots.isEmpty && !model.isDemo)
                 if model.isScanning {
@@ -129,6 +129,11 @@ struct ContentView: View {
                         .truncationMode(.middle)
                 }
             }
+            if !model.trashEnabled {
+                Text("System Trash is disabled in this candidate. Analysis, protection reasons and Reveal in Finder remain available.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Text(model.statusMessage)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -151,11 +156,11 @@ struct ContentView: View {
                     set: { _ in model.toggleChecked(record) }
                 ))
                 .toggleStyle(.checkbox)
-                .disabled(!record.canSelectForTrash)
+                .disabled(!model.trashEnabled || !record.canSelectForTrash)
                 .labelsHidden()
                 .accessibilityLabel("Select \(record.projectName)")
             }
-            .width(28)
+            .width(model.trashEnabled ? 28 : 0)
             TableColumn("Project") { record in
                 Text(record.projectName)
             }
@@ -232,11 +237,16 @@ struct ContentView: View {
                 Text("Measured change \(ByteFormatting.disk(delta))")
                     .foregroundStyle(.secondary)
             }
-            Button("Review Selection") {
-                model.reviewSelection()
+            if model.trashEnabled {
+                Button("Review Selection") {
+                    model.reviewSelection()
+                }
+                .disabled(model.checkedRecords.isEmpty)
+                .keyboardShortcut(.defaultAction)
+            } else {
+                Text("Cleanup disabled")
+                    .foregroundStyle(.secondary)
             }
-            .disabled(model.checkedRecords.isEmpty)
-            .keyboardShortcut(.defaultAction)
         }
         .padding(12)
     }

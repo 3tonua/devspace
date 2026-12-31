@@ -8,6 +8,8 @@ import SwiftUI
 @Observable
 final class AppModel {
     var isDemo: Bool
+    var trashEnabled: Bool
+    var openedFixturePath: String?
     var roots: [ScanRoot] = []
     var snapshot: ScanSnapshot
     var selectedID: ArtifactRecord.ID?
@@ -34,11 +36,12 @@ final class AppModel {
     private let clock: Clock
 
     init() {
-        let demo = CommandLine.arguments.contains("--demo")
-        self.isDemo = demo
+        let options = LaunchOptions.parse()
+        self.isDemo = options.isDemo
+        self.trashEnabled = options.isDemo
         self.clock = SystemClock()
         self.snapshot = .empty(at: Date())
-        if demo {
+        if options.isDemo {
             let suite = "com.3tonua.devspace.demo"
             self.defaults = UserDefaults(suiteName: suite) ?? .standard
             self.defaults.removePersistentDomain(forName: suite)
@@ -57,11 +60,33 @@ final class AppModel {
             self.snapshot = DemoCatalog.snapshot(at: Date())
             self.statusMessage = "Demo uses fictional data and temporary storage."
         } else {
-            self.defaults = .standard
             self.engine = ScanEngine()
             self.planner = TrashPlanner()
-            self.trashExecutor = SystemTrashExecutor()
-            loadSettings()
+            // System Trash stays disabled until a person confirms safe behavior.
+            self.trashExecutor = RefusingTrashExecutor(
+                message: "System Trash is disabled in this candidate"
+            )
+            if let openPath = options.openPath {
+                let suite = "com.3tonua.devspace.fixture"
+                self.defaults = UserDefaults(suiteName: suite) ?? .standard
+                self.defaults.removePersistentDomain(forName: suite)
+                switch LaunchOptions.validatedOpenRoot(openPath) {
+                case .success(let root):
+                    self.openedFixturePath = root.path
+                    self.roots = [root]
+                    self.statusMessage = "Scanning temporary fixture. System Trash is disabled."
+                case .failure(let error):
+                    self.errorMessage = error.message
+                    self.statusMessage = error.message
+                }
+            } else {
+                self.defaults = .standard
+                loadSettings()
+                self.statusMessage = "Choose a folder to measure developer artifacts. System Trash is disabled in this candidate."
+            }
+        }
+        if let launchError = options.errorMessage {
+            self.errorMessage = launchError
         }
     }
 
@@ -79,7 +104,7 @@ final class AppModel {
 
     var configuration: ScanConfiguration {
         var scanRoots = roots
-        if includeStandardDerivedData, !isDemo {
+        if includeStandardDerivedData, !isDemo, openedFixturePath == nil {
             for suggested in StandardDirectories.suggested() where !scanRoots.contains(where: { $0.path == suggested.path }) {
                 scanRoots.append(suggested)
             }
@@ -93,7 +118,7 @@ final class AppModel {
     }
 
     func chooseFolder() {
-        guard !isDemo else { return }
+        guard !isDemo, openedFixturePath == nil else { return }
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -176,7 +201,7 @@ final class AppModel {
     }
 
     func toggleChecked(_ record: ArtifactRecord) {
-        guard record.canSelectForTrash else { return }
+        guard trashEnabled, record.canSelectForTrash else { return }
         if checkedIDs.contains(record.id) {
             checkedIDs.remove(record.id)
         } else {
@@ -185,7 +210,7 @@ final class AppModel {
     }
 
     func reviewSelection() {
-        guard !checkedRecords.isEmpty else { return }
+        guard trashEnabled, !checkedRecords.isEmpty else { return }
         do {
             if isDemo {
                 pendingPlan = TrashPlan(
@@ -244,21 +269,19 @@ final class AppModel {
             return
         }
 
-        let result = planner.execute(
-            plan: plan,
-            configuration: configuration,
-            executor: trashExecutor
-        )
-        lastResults = result.results
+        lastResults = [
+            TrashItemResult(
+                id: plan.items.first?.id ?? "trash-disabled",
+                path: plan.items.first?.path ?? "",
+                outcome: .refused,
+                message: "System Trash is disabled in this candidate. Reveal the path in Finder if you need to inspect it."
+            ),
+        ]
         showConfirm = false
         showReview = false
         pendingPlan = nil
-        checkedIDs = []
-        if result.shouldRescan {
-            rescan()
-        }
-        let moved = result.results.filter { $0.outcome == .moved }.count
-        statusMessage = "Trash finished for \(moved) object(s). Restore from Trash if needed. Free space may not change until Trash is emptied."
+        statusMessage = "System Trash is disabled. No files were moved."
+        _ = trashExecutor
     }
 
     func revealInFinder(_ path: String) {
@@ -277,7 +300,7 @@ final class AppModel {
     }
 
     func persistSettings() {
-        guard !isDemo else { return }
+        guard !isDemo, openedFixturePath == nil else { return }
         defaults.set(roots.map(\.path), forKey: "roots")
         defaults.set(pinnedProjectPaths, forKey: "pinned")
         defaults.set(includeStandardDerivedData, forKey: "includeStandardDerivedData")
