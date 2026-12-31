@@ -51,7 +51,9 @@ public struct SafetyEvaluator: Sendable {
     ) -> (SafetyGroup, [SafetyReason]) {
         var reasons: [SafetyReason] = []
 
-        if identity?.isSymlink == true || PathSafety.hasSymlinkComponent(path, fileSystem: fileSystem) {
+        if identity?.isSymlink == true
+            || PathSafety.hasSymlinkComponent(path, underAny: context.allowedRoots.map(\.path), fileSystem: fileSystem)
+        {
             reasons.append(.symlink)
             return (.unknown, reasons)
         }

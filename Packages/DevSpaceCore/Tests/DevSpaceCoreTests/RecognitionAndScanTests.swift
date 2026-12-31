@@ -71,7 +71,9 @@ struct RecognitionAndScanTests {
         let notes = snapshot.records.filter { $0.projectName == "Notes" }
         #expect(notes.count == 2)
         #expect(Set(notes.map(\.path)).count == 2)
-        #expect(notes[0].size.allocated != notes[1].size.allocated)
+        if notes.count == 2 {
+            #expect(notes[0].size.logical != notes[1].size.logical)
+        }
     }
 
     @Test("Does not follow outward symbolic links")

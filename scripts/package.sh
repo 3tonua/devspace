@@ -4,10 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' App/Resources/Info.plist 2>/dev/null || true)"
-if [ -z "${VERSION}" ]; then
-  VERSION="0.1.0"
-fi
+VERSION="0.1.0"
 
 LOCK="/Users/3ton/WEB/.grok-four-apps/scripts/with-mac-lock.sh"
 DERIVED="$ROOT/.build/DerivedData"
@@ -15,10 +12,14 @@ DIST="$ROOT/dist"
 APP_NAME="DevSpace"
 ARCHIVE_NAME="${APP_NAME}-${VERSION}-macOS.zip"
 
+if [ "${DEVSPACE_PACKAGING_LOCKED:-}" != "1" ]; then
+  exec "$LOCK" DevSpace env DEVSPACE_PACKAGING_LOCKED=1 "$0" "$@"
+fi
+
 mkdir -p "$DIST"
 
-"$LOCK" DevSpace xcodegen generate
-"$LOCK" DevSpace xcodebuild \
+xcodegen generate
+xcodebuild \
   -project DevSpace.xcodeproj \
   -scheme DevSpace \
   -configuration Release \

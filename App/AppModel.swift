@@ -102,7 +102,7 @@ final class AppModel {
         panel.message = "Choose folders DevSpace may measure. Home is never scanned automatically."
         guard panel.runModal() == .OK else { return }
         for url in panel.urls {
-            let root = ScanRoot(path: url.path, kind: .userSelected)
+            let root = ScanRoot(path: PathSafety.realPath(url.path), kind: .userSelected)
             if !roots.contains(root) {
                 roots.append(root)
             }

@@ -45,12 +45,21 @@ After packaging, unzip to a temporary folder and check:
 - The binary architecture matches the build Mac
 - The app launches with `--demo` and without arguments
 
+## Verified on 2026-12-31
+
+- `swift test --package-path Packages/DevSpaceCore`: 17 tests passed
+- Debug and Release `xcodebuild` succeeded
+- Demo window completed review and fictional Trash
+- `scripts/package.sh` wrote `dist/DevSpace-0.1.0-macOS.zip` with SHA-256 `95fa3d4fdad80ad5a42042617fbd4aa64e6a4a51fbf4d108d65601ee35642157`
+- Unpacked Release app reported bundle ID `com.3tonua.devspace`, version `0.1.0`, build `1`, `arm64`, ad hoc signature
+
 ## Safety checks
 
 - Tests use temporary directories and a replaceable Trash executor.
 - Do not scan a real home folder or move the owner's data.
 - System Trash from the app is a separate human check. Automated tests do not prove Finder restore behavior.
 - If Trash cannot be confirmed, keep the analysis UI and Reveal in Finder, and leave cleanup disabled.
+- Real-mode GUI folder picking was not exercised in this candidate; Core tests scanned temporary fixtures.
 
 ## Later public distribution
 

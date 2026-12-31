@@ -36,7 +36,9 @@ public actor ScanEngine {
         ]
         var seenInodes: Set<FileIdentity> = []
         var cancelled = false
-        let allowed = configuration.roots
+        let allowed = configuration.roots.map {
+            ScanRoot(path: PathSafety.realPath($0.path), kind: $0.kind)
+        }
 
         let context = SafetyContext(
             now: clock.now(),
@@ -60,8 +62,8 @@ public actor ScanEngine {
                     notes.append("Root is missing: \(root.path)")
                     continue
                 }
-                if PathSafety.hasSymlinkComponent(root.path, fileSystem: fileSystem) {
-                    notes.append("Skipped root because a path component is a symbolic link: \(root.path)")
+                if PathSafety.rootIsSymlink(root.path, fileSystem: fileSystem) {
+                    notes.append("Skipped root because it is a symbolic link: \(root.path)")
                     continue
                 }
                 let volume = try? fileSystem.volumeIdentifier(at: rootURL)

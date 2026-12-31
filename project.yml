@@ -33,8 +33,8 @@ targets:
         LSApplicationCategoryType: public.app-category.developer-tools
         NSHumanReadableCopyright: "© 2026 Anton Ivanov. MIT License."
         NSHighResolutionCapable: true
+        NSPrincipalClass: NSApplication
         LSMinimumSystemVersion: "14.0"
-        CFBundleURLTypes: []
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.3tonua.devspace

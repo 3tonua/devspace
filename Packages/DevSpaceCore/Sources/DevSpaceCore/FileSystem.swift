@@ -208,9 +208,21 @@ public enum PathSafety: Sendable {
         URL(fileURLWithPath: path).standardizedFileURL.path
     }
 
+    /// Resolves existing system prefixes such as `/var` → `/private/var`.
+    /// Nested symbolic links below the chosen root are still refused separately.
+    public static func realPath(_ path: String) -> String {
+        path.withCString { cString in
+            guard let resolved = realpath(cString, nil) else {
+                return standardized(path)
+            }
+            defer { free(resolved) }
+            return String(cString: resolved)
+        }
+    }
+
     public static func isInside(_ path: String, root: String) -> Bool {
-        let candidate = standardized(path)
-        let allowed = standardized(root)
+        let candidate = realPath(path)
+        let allowed = realPath(root)
         if candidate == allowed { return true }
         let prefix = allowed.hasSuffix("/") ? allowed : allowed + "/"
         return candidate.hasPrefix(prefix)
@@ -220,12 +232,25 @@ public enum PathSafety: Sendable {
         roots.contains { isInside(path, root: $0) }
     }
 
-    /// Walks each path component with lstat and refuses if any component is a symlink.
-    public static func hasSymlinkComponent(_ path: String, fileSystem: FileSystem) -> Bool {
-        let standardizedPath = standardized(path)
-        var current = ""
-        let parts = standardizedPath.split(separator: "/", omittingEmptySubsequences: true)
-        for part in parts {
+    /// Returns true if the chosen root itself is a symbolic link.
+    public static func rootIsSymlink(_ root: String, fileSystem: FileSystem) -> Bool {
+        let url = URL(fileURLWithPath: standardized(root))
+        guard fileSystem.fileExists(at: url) else { return false }
+        return (try? fileSystem.identity(at: url))?.isSymlink == true
+    }
+
+    /// Walks components from `root` to `path` and refuses if any of those components is a symlink.
+    /// System prefixes above the chosen root, such as `/var`, are ignored.
+    public static func hasSymlinkComponent(_ path: String, under root: String, fileSystem: FileSystem) -> Bool {
+        let resolvedRoot = realPath(root)
+        let resolvedPath = realPath(path)
+        guard isInside(resolvedPath, root: resolvedRoot) else { return true }
+        if resolvedPath == resolvedRoot { return false }
+
+        let rootParts = resolvedRoot.split(separator: "/", omittingEmptySubsequences: true)
+        let pathParts = resolvedPath.split(separator: "/", omittingEmptySubsequences: true)
+        var current = resolvedRoot
+        for part in pathParts.dropFirst(rootParts.count) {
             current += "/" + part
             let url = URL(fileURLWithPath: current)
             guard fileSystem.fileExists(at: url) else { continue }
@@ -236,9 +261,14 @@ public enum PathSafety: Sendable {
         return false
     }
 
+    public static func hasSymlinkComponent(_ path: String, underAny roots: [String], fileSystem: FileSystem) -> Bool {
+        guard let root = roots.first(where: { isInside(path, root: $0) }) else { return true }
+        return hasSymlinkComponent(path, under: root, fileSystem: fileSystem)
+    }
+
     public static func matchingRoot(for path: String, roots: [ScanRoot]) -> ScanRoot? {
         roots
             .filter { isInside(path, root: $0.path) }
-            .max { standardized($0.path).count < standardized($1.path).count }
+            .max { realPath($0.path).count < realPath($1.path).count }
     }
 }

@@ -34,12 +34,6 @@ struct DevSpaceApp: App {
         Settings {
             SettingsView(model: model)
         }
-
-        Window("About DevSpace", id: "about") {
-            AboutView()
-        }
-        .windowResizability(.contentSize)
-        .defaultLaunchBehavior(.suppressed)
     }
 }
 

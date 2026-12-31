@@ -6,7 +6,7 @@ enum FixtureSupport {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("DevSpaceTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
+        return URL(fileURLWithPath: PathSafety.realPath(url.path), isDirectory: true)
     }
 
     static func remove(_ url: URL) {

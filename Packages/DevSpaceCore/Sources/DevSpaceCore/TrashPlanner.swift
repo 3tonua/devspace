@@ -124,7 +124,7 @@ public struct TrashPlanner: Sendable {
         configuration: ScanConfiguration
     ) throws {
         let url = URL(fileURLWithPath: path, isDirectory: true)
-        if PathSafety.hasSymlinkComponent(path, fileSystem: fileSystem) {
+        if PathSafety.hasSymlinkComponent(path, under: allowedRoot, fileSystem: fileSystem) {
             throw DevSpaceError.planRejected("A path component is a symbolic link")
         }
         if !PathSafety.isInside(path, root: allowedRoot) {
